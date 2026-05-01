@@ -1,41 +1,107 @@
 <?php
-include("../config/db.php");
 
-if(isset($_POST['register'])){
-    $name = $_POST['name'];
-    $email = $_POST['email'];
-    $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
-    $role = $_POST['role'];
+require_once __DIR__ . '/../config/db.php';
 
-    $check = $conn->query("SELECT * FROM users WHERE email='$email'");
+require_guest();
 
-    if($check->num_rows > 0){
-        $error = "Email already exists!";
-    } else {
-        $conn->query("INSERT INTO users (name,email,password,role)
-                      VALUES ('$name','$email','$password','$role')");
-        header("Location: login.php");
+$errors = [];
+$name = '';
+$email = '';
+
+if (is_post()) {
+    require_valid_csrf('auth/register.php');
+
+    $name = trim($_POST['name'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $password = (string) ($_POST['password'] ?? '');
+    $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
+
+    if (strlen($name) < 2) {
+        $errors[] = 'Enter your full name.';
+    }
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'Enter a valid email address.';
+    }
+
+    if (strlen($password) < 8) {
+        $errors[] = 'Password must be at least 8 characters.';
+    }
+
+    if ($password !== $confirmPassword) {
+        $errors[] = 'Passwords do not match.';
+    }
+
+    if (!$errors) {
+        $stmt = $conn->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+        $stmt->bind_param('s', $email);
+        $stmt->execute();
+
+        if ($stmt->get_result()->fetch_assoc()) {
+            $errors[] = 'That email is already registered.';
+        }
+    }
+
+    if (!$errors) {
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        $role = 'user';
+
+        $stmt = $conn->prepare('INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)');
+        $stmt->bind_param('ssss', $name, $email, $passwordHash, $role);
+        $stmt->execute();
+
+        flash('success', 'Your account is ready. Please log in.');
+        redirect_to('auth/login.php');
     }
 }
+
+$pageTitle = 'Register';
+$bodyClass = 'auth-page';
+include __DIR__ . '/../includes/header.php';
 ?>
 
-<?php include("../includes/header.php"); ?>
+<section class="auth-card">
+    <div class="section-heading">
+        <span class="eyebrow">Join Hibaa Cookss</span>
+        <h1>Create Account</h1>
+        <p>Customer accounts can browse products, manage a cart, and place orders.</p>
+    </div>
 
-<div class="form-box">
-    <h2>Register</h2>
+    <?php if ($errors) { ?>
+        <div class="alert alert-error">
+            <?php foreach ($errors as $error) { ?>
+                <p><?php echo e($error); ?></p>
+            <?php } ?>
+        </div>
+    <?php } ?>
 
-    <?php if(isset($error)) echo "<p>$error</p>"; ?>
+    <form method="POST" class="form-grid" novalidate>
+        <?php echo csrf_field(); ?>
 
-    <form method="POST">
-        <input name="name" placeholder="Name" required>
-        <input name="email" placeholder="Email" required>
-        <input name="password" type="password" required>
+        <label>
+            <span>Name</span>
+            <input type="text" name="name" value="<?php echo e($name); ?>" placeholder="Your name" required>
+        </label>
 
-        <select name="role">
-            <option value="user">User</option>
-            <option value="admin">Admin</option>
-        </select>
+        <label>
+            <span>Email</span>
+            <input type="email" name="email" value="<?php echo e($email); ?>" placeholder="you@example.com" required>
+        </label>
 
-        <button name="register">Register</button>
+        <label>
+            <span>Password</span>
+            <input type="password" name="password" placeholder="At least 8 characters" required>
+        </label>
+
+        <label>
+            <span>Confirm Password</span>
+            <input type="password" name="confirm_password" placeholder="Repeat password" required>
+        </label>
+
+        <button type="submit" class="btn full-width">Create Account</button>
     </form>
-</div>
+
+    <p class="auth-switch">Already registered? <a href="<?php echo e(app_url('auth/login.php')); ?>">Login</a></p>
+</section>
+
+<?php include __DIR__ . '/../includes/footer.php'; ?>

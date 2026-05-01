@@ -1,17 +1,13 @@
-<link rel="stylesheet" href="../assets/css/style.css">
+    </main>
 
-<footer class="footer">
-    <div class="footer-content">
-        <h3>🍰 Hibaa Cookss</h3>
-        <p>Freshly baked happiness, every day.</p>
-
-        <div class="socials">
-            <!-- Replace # with your Instagram link later -->
-            <a href="#" target="_blank">📸 Instagram</a>
+    <footer class="footer">
+        <div>
+            <strong>Hibaa Cookss</strong>
+            <p>Fresh bakes, simple ordering, and a smoother kitchen workflow.</p>
         </div>
+        <p>&copy; <?php echo date('Y'); ?> Hibaa Cookss. All rights reserved.</p>
+    </footer>
 
-        <p class="copyright">
-            © <?php echo date("Y"); ?> Hibaa Cookss. All rights reserved.
-        </p>
-    </div>
-</footer>
+    <script src="<?php echo e(app_url('assets/js/app.js')); ?>"></script>
+</body>
+</html>
